@@ -17,6 +17,7 @@ addCourse(input){const d=load(),c={id:crypto.randomUUID(),name:input.name,year:i
 deleteCourse(courseId){const d=load();const before=d.courses.length;d.courses=d.courses.filter(c=>c.id!==courseId);if(d.courses.length===before)return false;save(d);return true},
 setRubric(courseId,rubric){const d=load(),c=d.courses.find(x=>x.id===courseId);if(!c)return false;c.rubric=rubric;save(d);return true},
 getRubric(courseId){const c=load().courses.find(x=>x.id===courseId);return c?.rubric||null},
+removeRubric(courseId){const d=load(),c=d.courses.find(x=>x.id===courseId);if(!c)return false;c.rubric=null;save(d);return true},
 addGroup(courseId,input){const d=load(),c=d.courses.find(x=>x.id===courseId);if(!c)return;const g={id:crypto.randomUUID(),name:input.name,students:[]};c.groups.push(g);save(d);return g},
 deleteGroup(courseId,groupId){const d=load(),c=d.courses.find(x=>x.id===courseId);if(!c)return false;c.groups=c.groups.filter(g=>g.id!==groupId);save(d);return true},
 addStudent(groupId,input){const d=load(),g=d.courses.flatMap(c=>c.groups).find(x=>x.id===groupId);if(!g)return;const s={id:crypto.randomUUID(),firstName:input.firstName,lastName:input.lastName,assessments:{},global:{},observations:{},createdAt:new Date().toISOString()};g.students.push(s);save(d);return s},
