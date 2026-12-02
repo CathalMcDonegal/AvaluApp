@@ -17,23 +17,26 @@ function student(cid,gid,sid){const c=store.getCourses().find(x=>x.id===cid),g=c
 async function generateWord(c,g,s,term){
 if(!window.docx)return alert('No s’ha pogut carregar el generador Word.');
 const{Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,AlignmentType}=window.docx;
-const items=c.rubric?.[term]?.items||store.getItems(),vals=s.assessments?.[term]||{};
-const cell=(x,b=false)=>new TableCell({children:[new Paragraph({children:[new TextRun({text:String(x||'—'),bold:b})]})]});
+const items=c.rubric?.[term]?.items||[],vals=s.assessments?.[term]||{};
+if(!items.length){alert('No hi ha cap rúbrica configurada per a aquesta avaluació. Importa la gradació corresponent al curs.');return}
+const descriptorFor=(item,value)=>{const entries=Object.entries(item.descriptors||{});return String(item.descriptors?.[value]??entries.find(([key])=>key.toUpperCase()===value)?.[1]??'').trim()};
 const children=[
 new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:'AvaluApp',bold:true,size:32})]}),
 new Paragraph({text:(term==='1'?'1a':'2a')+' Avaluació'}),
 new Paragraph({text:'Alumne: '+s.firstName+' '+s.lastName}),
 new Paragraph({text:'Curs: '+c.name+'    Classe: '+g.name})
 ];
-const categories=[...new Set(items.map(i=>String(i.category||'').trim()||'Altres'))];
+const selected=items.filter(i=>String(vals[i.id]?.value||'').trim());
+const categories=[...new Set(selected.map(i=>String(i.category||'').trim()||'Altres'))];
+if(!selected.length)children.push(new Paragraph({text:'No hi ha cap gradació seleccionada.'}));
 categories.forEach(category=>{
 children.push(new Paragraph({spacing:{before:220,after:100},children:[new TextRun({text:category,bold:true,size:25})]}));
-const rows=[new TableRow({children:[cell('Criteri',true),cell('Valoració',true),cell('Descripció',true)]})];
-items.filter(i=>(String(i.category||'').trim()||'Altres')===category).forEach(i=>{
+selected.filter(i=>(String(i.category||'').trim()||'Altres')===category).forEach(i=>{
 const v=String(vals[i.id]?.value||'').toUpperCase();
-rows.push(new TableRow({children:[cell(i.name),cell(v),cell(i.descriptors?.[v]||v)]}));
+const descriptor=descriptorFor(i,v);
+children.push(new Paragraph({spacing:{before:120,after:50},children:[new TextRun({text:String(i.name||''),bold:true,size:22})]}));
+children.push(new Paragraph({spacing:{after:100},children:[new TextRun({text:descriptor||'Descripció pendent de configurar per a aquest nivell.',size:20})]}));
 });
-children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}));
 });
 children.push(new Paragraph({text:'Observacions'}),new Paragraph({text:s.observations?.[term]||'—'}));
 const d=new Document({sections:[{children}]});
