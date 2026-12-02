@@ -18,7 +18,7 @@
     const rubric=c?.rubric?.[term];
     const items=rubric?.items||[];
     const vals=s.assessments?.[term]||{};
-    return items.map(i=>{const value=String(vals[i.id]?.value||'').toUpperCase();return {category:i.category||'',name:i.name||'',value,descriptor:i.descriptors?.[value]||label(value)}});
+    return items.map(i=>{const value=String(vals[i.id]?.value||'').toUpperCase();const entries=Object.entries(i.descriptors||{});const descriptor=String(i.descriptors?.[value]??entries.find(([key])=>key.toUpperCase()===value)?.[1]??'').trim();return {category:i.category||'',name:i.name||'',value,descriptor}}).filter(x=>x.value);
   }
   function addButton(){
     if(document.querySelector('#enhanced-word')) return;
@@ -47,8 +47,8 @@
     section.push(p(`Curs acadèmic: ${c.year||'—'}`));
     section.push(heading('Resum de l’avaluació'));
     const f1=s.finalGrades?.[1]||'—',f2=s.finalGrades?.[2]||'—';
-    section.push(p(`1a Avaluació: ${f1}${label(f1)?' — '+label(f1):''}`));
-    section.push(p(`2a Avaluació: ${f2}${label(f2)?' — '+label(f2):''}`));
+    section.push(p(`1a Avaluació: ${label(f1)||'—'}`));
+    section.push(p(`2a Avaluació: ${label(f2)||'—'}`));
     section.push(p(`AA/PI 1a: ${s.aaPi?.[1]||'—'}    AA/PI 2a: ${s.aaPi?.[2]||'—'}`));
     for(const term of [1,2]){
       const rr=rows(c,s,term);
@@ -57,9 +57,10 @@
         const categories=[...new Set(rr.map(x=>String(x.category||'').trim()||'Altres'))];
         categories.forEach(category=>{
           section.push(heading(category));
-          const trs=[new TableRow({children:[cell('Criteri',true),cell('Resultat',true),cell('Descripció',true)]})];
-          rr.filter(x=>(String(x.category||'').trim()||'Altres')===category).forEach(x=>trs.push(new TableRow({children:[cell(x.name),cell(x.value||'—'),cell(x.descriptor||'—')]})));
-          section.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:trs,borders:{insideHorizontal:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},insideVertical:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},top:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},bottom:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},left:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},right:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'}}}));
+          rr.filter(x=>(String(x.category||'').trim()||'Altres')===category).forEach(x=>{
+            section.push(new Paragraph({spacing:{before:120,after:50},children:[new TextRun({text:String(x.name||''),bold:true,size:22})]}));
+            section.push(new Paragraph({spacing:{after:100},children:[new TextRun({text:x.descriptor||'Descripció pendent de configurar per a aquest nivell.',size:20})]}));
+          });
         });
       }else section.push(p('No hi ha dades de gradació registrades.'));
       section.push(heading('Observacions'));
