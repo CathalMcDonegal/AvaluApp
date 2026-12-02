@@ -54,9 +54,13 @@
       const rr=rows(c,s,term);
       section.push(heading(`${term===1?'1a':'2a'} Avaluació`));
       if(rr.length){
-        const trs=[new TableRow({children:[cell('Àmbit',true),cell('Criteri',true),cell('Resultat',true),cell('Descripció',true)]})];
-        rr.forEach(x=>trs.push(new TableRow({children:[cell(x.category),cell(x.name),cell(x.value||'—'),cell(x.descriptor||'—')]})));
-        section.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:trs,borders:{insideHorizontal:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},insideVertical:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},top:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},bottom:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},left:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},right:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'}}}));
+        const categories=[...new Set(rr.map(x=>String(x.category||'').trim()||'Altres'))];
+        categories.forEach(category=>{
+          section.push(heading(category));
+          const trs=[new TableRow({children:[cell('Criteri',true),cell('Resultat',true),cell('Descripció',true)]})];
+          rr.filter(x=>(String(x.category||'').trim()||'Altres')===category).forEach(x=>trs.push(new TableRow({children:[cell(x.name),cell(x.value||'—'),cell(x.descriptor||'—')]})));
+          section.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:trs,borders:{insideHorizontal:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},insideVertical:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},top:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},bottom:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},left:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'},right:{style:BorderStyle.SINGLE,size:4,color:'B8C0CC'}}}));
+        });
       }else section.push(p('No hi ha dades de gradació registrades.'));
       section.push(heading('Observacions'));
       section.push(p(s.observations?.[term]||'Sense observacions.'));
