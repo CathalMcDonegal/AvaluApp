@@ -14,3 +14,14 @@ body{background:linear-gradient(135deg,#fffaf5 0%,#f8fbff 48%,#fff7fb 100%)}.her
 
 /* Resum visual de la fitxa d'alumne */
 .student-profile-summary{margin:0 0 22px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:18px;box-shadow:0 10px 26px #0f172a0b}.profile-summary-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.profile-summary-title h2{margin:0;font-size:21px}.profile-term{font-size:12px;font-weight:900;color:#6d28d9;background:#f5f3ff;border:1px solid #ddd6fe;padding:7px 10px;border-radius:999px}.profile-summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.profile-stat{border:1px solid #e2e8f0;border-radius:15px;padding:13px;background:#f8fafc}.profile-stat span{display:block;color:#475569;font-size:12px;font-weight:800}.profile-stat strong{display:block;font-size:24px;margin:7px 0 1px}.profile-stat small{color:#64748b;font-size:11px}.profile-evolution{margin-top:12px;padding:11px 13px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;display:flex;gap:10px;align-items:center}.profile-evolution span{color:#166534;font-size:13px}@media(max-width:800px){.profile-summary-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:500px){.profile-summary-grid{grid-template-columns:1fr}.profile-summary-title{align-items:flex-start;flex-direction:column}.profile-evolution{align-items:flex-start;flex-direction:column}}
+
+
+/* Instal·lació PWA: el bàner només es mostra quan el navegador confirma que es pot oferir la instal·lació. */
+#install-banner{display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:10001;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;background:#fff;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 12px 32px #0f172a24;color:#172033;font-size:14px}
+#install-banner.show{display:flex}
+#install-banner p{margin:0;line-height:1.4}
+#install-banner>div{display:flex;align-items:center;gap:8px;flex-shrink:0}
+#install-banner button{padding:9px 12px;border-radius:9px;font-weight:700;background:#0f172a;color:#fff}
+#install-banner #btn-dismiss-install{background:#f1f5f9;color:#334155}
+@media(max-width:520px){#install-banner{align-items:stretch;flex-direction:column;gap:10px}#install-banner>div{width:100%}#install-banner button{flex:1}}
+@media(display-mode:standalone){#install-banner{display:none!important}}
