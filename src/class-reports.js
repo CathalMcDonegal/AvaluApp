@@ -13,7 +13,7 @@
     }
     return null;
   };
-  const gradeLabel=v=>({AE:'Assoliment excel·lent',AN:'Assoliment notable',AS:'Assoliment satisfactori',NA:'No assoliment'})[String(v||'').toUpperCase()]||v||'—';
+  const gradeLabel=v=>({AE:'Assoliment excel·lent',AN:'Assoliment notable',AS:'Assoliment satisfactori',NA:'No assoliment'})[String(v||'').toUpperCase()]||'';
   const loadJsZip=async()=>{
     if(window.JSZip)return window.JSZip;
     await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s)});
@@ -26,7 +26,7 @@
     const rubric=c.rubric?.[term];
     const items=rubric?.items||[];
     const vals=s.assessments?.[term]||{};
-    const cell=(text,bold=false)=>new TableCell({children:[new Paragraph({children:[new TextRun({text:String(text||'—'),bold})]})]});
+    const descriptorFor=(item,value)=>{const entries=Object.entries(item.descriptors||{});return String(item.descriptors?.[value]??entries.find(([key])=>key.toUpperCase()===value)?.[1]??'').trim()};
     const termName=term===1?'1a Avaluació':'2a Avaluació';
     const children=[
       new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:'AvaluApp',bold:true,size:34})]}),
@@ -36,18 +36,20 @@
       new Paragraph({children:[new TextRun({text:'Alumne: ',bold:true}),new TextRun({text:`${s.firstName||''} ${s.lastName||''}`.trim()})]}),
       new Paragraph({children:[new TextRun({text:'Curs: ',bold:true}),new TextRun({text:c.name||''}),new TextRun({text:'    Classe: ',bold:true}),new TextRun({text:g.name||''})]}),
       new Paragraph({children:[new TextRun({text:'Curs acadèmic: ',bold:true}),new TextRun({text:c.year||''})]}),
-      new Paragraph({children:[new TextRun({text:'AA/PI: ',bold:true}),new TextRun({text:s.aaPi?.[term]||'—'}),new TextRun({text:'    RESULTAT FINAL: ',bold:true}),new TextRun({text:s.finalGrades?.[term]||'—'})]}),
+      new Paragraph({children:[new TextRun({text:'AA/PI: ',bold:true}),new TextRun({text:s.aaPi?.[term]||'—'}),new TextRun({text:'    RESULTAT FINAL: ',bold:true}),new TextRun({text:gradeLabel(s.finalGrades?.[term])||'—'})]}),
       new Paragraph({text:''})
     ];
-    const categories=[...new Set(items.map(i=>String(i.category||'').trim()||'Altres'))];
+    const selected=items.filter(i=>String(vals[i.id]?.value||'').trim());
+    const categories=[...new Set(selected.map(i=>String(i.category||'').trim()||'Altres'))];
+    if(!selected.length)children.push(new Paragraph({text:'No hi ha cap gradació seleccionada.'}));
     categories.forEach(category=>{
       children.push(new Paragraph({spacing:{before:220,after:100},children:[new TextRun({text:category,bold:true,size:25})]}));
-      const rows=[new TableRow({children:[cell('Criteri',true),cell('Resultat',true),cell('Descripció',true)]})];
-      items.filter(i=>(String(i.category||'').trim()||'Altres')===category).forEach(i=>{
+      selected.filter(i=>(String(i.category||'').trim()||'Altres')===category).forEach(i=>{
         const v=String(vals[i.id]?.value||'').toUpperCase();
-        rows.push(new TableRow({children:[cell(i.name),cell(v||'—'),cell(i.descriptors?.[v]||gradeLabel(v))]}));
+        const descriptor=descriptorFor(i,v);
+        children.push(new Paragraph({spacing:{before:120,after:50},children:[new TextRun({text:String(i.name||''),bold:true,size:22})]}));
+        children.push(new Paragraph({spacing:{after:100},children:[new TextRun({text:descriptor||'Descripció pendent de configurar per a aquest nivell.',size:20})]}));
       });
-      children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}));
     });
     children.push(new Paragraph({text:''}),new Paragraph({children:[new TextRun({text:'Observacions',bold:true})]}),new Paragraph({text:s.observations?.[term]||'—'}));
     const doc=new Document({sections:[{properties:{page:{margin:{top:1080,right:900,bottom:1080,left:900}}},children} ]});
