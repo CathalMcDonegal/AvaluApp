@@ -27,8 +27,6 @@
     const items=rubric?.items||[];
     const vals=s.assessments?.[term]||{};
     const cell=(text,bold=false)=>new TableCell({children:[new Paragraph({children:[new TextRun({text:String(text||'—'),bold})]})]});
-    const rows=[new TableRow({children:[cell('Criteri',true),cell('Resultat',true),cell('Descripció',true)]})];
-    items.forEach(i=>{const v=String(vals[i.id]?.value||'').toUpperCase();rows.push(new TableRow({children:[cell(i.name),cell(v||'—'),cell(i.descriptors?.[v]||gradeLabel(v))]}))});
     const termName=term===1?'1a Avaluació':'2a Avaluació';
     const children=[
       new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:'AvaluApp',bold:true,size:34})]}),
@@ -39,12 +37,19 @@
       new Paragraph({children:[new TextRun({text:'Curs: ',bold:true}),new TextRun({text:c.name||''}),new TextRun({text:'    Classe: ',bold:true}),new TextRun({text:g.name||''})]}),
       new Paragraph({children:[new TextRun({text:'Curs acadèmic: ',bold:true}),new TextRun({text:c.year||''})]}),
       new Paragraph({children:[new TextRun({text:'AA/PI: ',bold:true}),new TextRun({text:s.aaPi?.[term]||'—'}),new TextRun({text:'    RESULTAT FINAL: ',bold:true}),new TextRun({text:s.finalGrades?.[term]||'—'})]}),
-      new Paragraph({text:''}),
-      new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}),
-      new Paragraph({text:''}),
-      new Paragraph({children:[new TextRun({text:'Observacions',bold:true})]}),
-      new Paragraph({text:s.observations?.[term]||'—'})
+      new Paragraph({text:''})
     ];
+    const categories=[...new Set(items.map(i=>String(i.category||'').trim()||'Altres'))];
+    categories.forEach(category=>{
+      children.push(new Paragraph({spacing:{before:220,after:100},children:[new TextRun({text:category,bold:true,size:25})]}));
+      const rows=[new TableRow({children:[cell('Criteri',true),cell('Resultat',true),cell('Descripció',true)]})];
+      items.filter(i=>(String(i.category||'').trim()||'Altres')===category).forEach(i=>{
+        const v=String(vals[i.id]?.value||'').toUpperCase();
+        rows.push(new TableRow({children:[cell(i.name),cell(v||'—'),cell(i.descriptors?.[v]||gradeLabel(v))]}));
+      });
+      children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}));
+    });
+    children.push(new Paragraph({text:''}),new Paragraph({children:[new TextRun({text:'Observacions',bold:true})]}),new Paragraph({text:s.observations?.[term]||'—'}));
     const doc=new Document({sections:[{properties:{page:{margin:{top:1080,right:900,bottom:1080,left:900}}},children} ]});
     return Packer.toBlob(doc);
   };
