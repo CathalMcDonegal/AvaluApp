@@ -8,7 +8,7 @@
     if(!host)return;
     const table=grid.querySelector('table')||grid;
     const rows=()=>[...table.querySelectorAll('tbody tr')].filter(r=>!r.hidden);
-    const criteria=(r)=>{const s=[...r.querySelectorAll('select')];return s.length>=3?s.slice(1,-1):s};
+    const criteria=(r)=>[...r.querySelectorAll('select.gs')];
     const panel=document.createElement('div');panel.className='grid-stats-panel';
     panel.innerHTML='<div class="grid-stat"><strong class="gs-total">0</strong><span>Alumnes</span></div><div class="grid-stat complete"><strong class="gs-complete">0</strong><span>Complets</span></div><div class="grid-stat pending"><strong class="gs-pending">0</strong><span>Pendents</span></div><div class="grid-stat ae"><strong class="gs-ae">0</strong><span>AE</span></div><div class="grid-stat an"><strong class="gs-an">0</strong><span>AN</span></div><div class="grid-stat as"><strong class="gs-as">0</strong><span>AS</span></div><div class="grid-stat na"><strong class="gs-na">0</strong><span>NA</span></div>';
     host.parentElement.insertBefore(panel,host);
