@@ -23,12 +23,12 @@
     const info=findGroup(); if(!info)return;
     const {c,g}=info; const students=g.students||[];
     const rows=students.map((s,i)=>{
-      const a=stats(s,1),b=stats(s,2); const ev=a.final&&b.final?`${label(a.final)} → ${label(b.final)}`:(b.final?label(b.final):(a.final?label(a.final):'—'));
+      const a=stats(s,1),b=stats(s,2),d=stats(s,3); const ev=[a.final,b.final,d.final].filter(Boolean).map(label).join(' → ')||'—';
       const obs=a.obs||b.obs?'📝':'';
-      return `<tr><td class="summary-name"><button class="summary-student" data-name="${esc(`${s.firstName||''} ${s.lastName||''}`)}">${esc(`${s.firstName||''} ${s.lastName||''}`)}</button></td><td>${label(a.final)}</td><td>${label(b.final)}</td><td><strong>${ev}</strong></td><td>${a.aa||b.aa?'✓':'—'}</td><td>${obs}</td></tr>`;
+      return `<tr><td class="summary-name"><button class="summary-student" data-name="${esc(`${s.firstName||''} ${s.lastName||''}`)}">${esc(`${s.firstName||''} ${s.lastName||''}`)}</button></td><td>${label(a.final)}</td><td>${label(b.final)}</td><td>${label(d.final)}</td><td><strong>${ev}</strong></td><td>${a.aa||b.aa?'✓':'—'}</td><td>${obs}</td></tr>`;
     }).join('');
-    const complete=students.filter(s=>stats(s,2).final).length;
-    const host=document.createElement('section');host.className='class-summary-panel';host.innerHTML=`<div class="summary-panel-head"><div><p class="eyebrow">VISIÓ GLOBAL</p><h2>Resum de la classe</h2><p class="muted">Consulta ràpidament l’evolució de tot el grup.</p></div><div class="summary-progress"><strong>${complete}/${students.length}</strong><span>amb nota final 2a</span></div></div><div class="summary-table-wrap"><table class="class-summary-table"><thead><tr><th>Alumne</th><th>1a</th><th>2a</th><th>Evolució</th><th>AA/PI</th><th>Obs.</th></tr></thead><tbody>${rows||'<tr><td colspan="6">No hi ha alumnes.</td></tr>'}</tbody></table></div>`;
+    const complete=students.filter(s=>stats(s,3).final).length;
+    const host=document.createElement('section');host.className='class-summary-panel';host.innerHTML=`<div class="summary-panel-head"><div><p class="eyebrow">VISIÓ GLOBAL</p><h2>Resum de la classe</h2><p class="muted">Consulta ràpidament l’evolució de tot el grup.</p></div><div class="summary-progress"><strong>${complete}/${students.length}</strong><span>amb nota final 3a</span></div></div><div class="summary-table-wrap"><table class="class-summary-table"><thead><tr><th>Alumne</th><th>1a</th><th>2a</th><th>3a</th><th>Evolució</th><th>AA/PI</th><th>Obs.</th></tr></thead><tbody>${rows||'<tr><td colspan="7">No hi ha alumnes.</td></tr>'}</tbody></table></div>`;
     const list=document.querySelector('.student-list'); if(!list)return;
     list.parentElement.insertBefore(host,list); mounted=host;
     host.querySelectorAll('.summary-student').forEach(btn=>btn.onclick=()=>{const target=[...document.querySelectorAll('.student-row')].find(r=>norm(r.textContent.replace(/🗑/g,''))===norm(btn.dataset.name));target?.scrollIntoView({behavior:'smooth',block:'center'});target?.querySelector('button, a')?.focus?.();});
