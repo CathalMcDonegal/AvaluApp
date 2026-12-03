@@ -44,8 +44,7 @@ for(const section of sections){
  for(const item of selected){
   const value=String(vals[item.id]?.value||'').toUpperCase();
   const descriptor=descriptorFor(item,value);
-  children.push(new Paragraph({spacing:{before:60,after:30},children:[run(String(item.name||''),true)]}));
-  if(descriptor)children.push(new Paragraph({spacing:{after:70},children:[run(descriptor)]}));
+  if(descriptor)children.push(new Paragraph({spacing:{before:60,after:70},children:[run(descriptor)]}));
  }
 }
 if(!sections.some(section=>items.some(i=>rubricSection(i)===section&&String(vals[i.id]?.value||'').trim())))children.push(new Paragraph({children:[run('No hi ha cap gradació seleccionada.')] }));
