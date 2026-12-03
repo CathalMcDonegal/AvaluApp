@@ -30,3 +30,6 @@ body{background:linear-gradient(135deg,#fffaf5 0%,#f8fbff 48%,#fff7fb 100%)}.her
 
 /* Indicadors de les dues avaluacions a la llista d'alumnes */
 .evaluation-status{display:flex;align-items:center;gap:7px;margin-left:auto;padding:0 12px;flex-shrink:0}.evaluation-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px #ef444422}.evaluation-dot.partial{background:#f59e0b;box-shadow:0 0 0 2px #f59e0b33}.evaluation-dot.done{background:#22c55e;box-shadow:0 0 0 2px #22c55e33}.student-row .student-main{min-width:0}.student-row .evaluation-status{order:2}.student-row .delete-student{order:3}.student-row>span:last-child{order:4}@media(max-width:520px){.evaluation-status{gap:5px;padding:0 5px}.evaluation-dot{width:10px;height:10px}}
+
+/* Colors d'estat explícits per evitar que cap tema els sobreescrigui */
+.student-row .evaluation-dot.none{background-color:#ef4444!important;box-shadow:0 0 0 2px #ef444433!important}.student-row .evaluation-dot.partial{background-color:#f59e0b!important;box-shadow:0 0 0 2px #f59e0b44!important}.student-row .evaluation-dot.done{background-color:#22c55e!important;box-shadow:0 0 0 2px #22c55e44!important}
