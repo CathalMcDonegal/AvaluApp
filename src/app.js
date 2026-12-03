@@ -53,6 +53,55 @@ if(String(s.observations?.[term]||'').trim()){children.push(new Paragraph({spaci
 const d=new Document({styles:{default:{document:{run:{font:'Calibri',size:20}}}},sections:[{children}]});
 const blob=await Packer.toBlob(d),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='AvaluApp_'+s.firstName+'_'+s.lastName+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200)
 }
-async function importExcel(cid,gid){const input=document.createElement('input');input.type='file';input.accept='.xlsx,.xls,.csv';input.onchange=async()=>{try{if(!input.files?.[0])return;if(!window.XLSX){await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}const wb=XLSX.read(await input.files[0].arrayBuffer(),{type:'array'}),c=store.getCourses().find(x=>x.id===cid);const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().replace(/\s+/g,' ').trim();const grades=['AE','AN','AS','NA','AE*','AN*','AS*','NA*','(AE)','(AN)','(AS)','(NA)','-'];const studentsByName=new Map();wb.SheetNames.slice(0,3).forEach((sheetName,idx)=>{const term=String(idx+1),rows=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:''});if(rows.length<3)return;const headerRow=rows[1].map(norm),findCol=fn=>headerRow.findIndex(fn);let nameCol=findCol(x=>x==='nom i cognom'||x==='nom i cognoms'||x==='alumne'||x==='nombre y apellidos');let firstCol=findCol(x=>x==='nom'||x==='nombre'),lastCol=findCol(x=>x.includes('cognom')||x.includes('apellido'));if(nameCol<0&&firstCol<0)nameCol=0;const items=c?.rubric?.[term]?.items||[];for(const row of rows.slice(2)){const full=nameCol>=0?String(row[nameCol]||'').trim():'';const first=firstCol>=0?String(row[firstCol]||'').trim():full.split(/\s+/)[0]||'';const last=lastCol>=0&&lastCol!==nameCol?String(row[lastCol]||'').trim():full&&nameCol>=0?full.split(/\s+/).slice(1).join(' '):'';if(!first&&!last)continue;const key=norm(first+' '+last);if(!key)continue;let rec=studentsByName.get(key);if(!rec){rec={firstName:first,lastName:last,assessments:{},finalGrades:{},aaPi:{}};studentsByName.set(key,rec)}rec.assessments[term]=rec.assessments[term]||{};items.forEach(item=>{const col=headerRow.findIndex(h=>h===norm(item.name));if(col>=0){const value=String(row[col]||'').trim().toUpperCase();if(grades.includes(value)&&value)rec.assessments[term][item.id]={value}}});const aaCol=findCol(x=>x.includes('aa')||x.includes('psi'));if(aaCol>=0&&String(row[aaCol]||'').trim())rec.aaPi[term]='X';const finalCol=findCol(x=>x.includes('nota')||x.includes('final'));if(finalCol>=0){const value=String(row[finalCol]||'').trim().toUpperCase();if(grades.includes(value)&&value)rec.finalGrades[term]=value}}});if(!studentsByName.size)return alert('No he trobat alumnes a les tres pestanyes d’avaluació. Revisa que la primera columna contingui el nom de l’alumne.');const result=store.importStudents(gid,[...studentsByName.values()]);alert('Importació completada: '+result.added+' alumnes afegits amb les notes existents'+(result.duplicates?' · '+result.duplicates+' duplicats ignorats':''));group(cid,gid)}catch(e){console.error(e);alert('No s’ha pogut llegir el fitxer. Comprova que tingui les pestanyes d’avaluació i les columnes de criteris.')}};input.click()}
+async function importExcel(cid,gid){
+ const input=document.createElement('input');input.type='file';input.accept='.xlsx,.xls,.csv';
+ input.onchange=async()=>{try{
+  if(!input.files?.[0])return;
+  if(!window.XLSX){await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
+  const wb=XLSX.read(await input.files[0].arrayBuffer(),{type:'array'}),course=store.getCourses().find(x=>x.id===cid);
+  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().replace(/\s+/g,' ').trim();
+  const valid=new Set(['AE','AN','AS','NA','AE*','AN*','AS*','NA*','(AE)','(AN)','(AS)','(NA)','-']);
+  const merged=new Map();let importedSheets=0,matchedGrades=0;
+  const termFor=(name,index)=>{const n=norm(name);if(/3a|3ª|tercer|final/.test(n)&&!/inicial/.test(n))return '3';if(/2a|2ª|segon/.test(n))return '2';if(/1a|1ª|inicial|av\. inicial/.test(n))return '1';return String(index+1)};
+  wb.SheetNames.forEach((sheetName,index)=>{
+   const term=termFor(sheetName,index);if(!['1','2','3'].includes(term))return;
+   const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:''});if(!rows.length)return;
+   let h=rows.findIndex((row,ri)=>row.some(v=>/nom i cognom|nom i cognoms|alumne|nombre y apellidos/i.test(norm(v)))||row.some(v=>/actitud|participacio|vocabulari|expressio oral|comprensio oral|estructures gramaticals/i.test(norm(v))));
+   if(h<0)h=1;
+   const headers=rows[h].map(norm),find=fn=>headers.findIndex(fn);
+   let nameCol=find(x=>['nom i cognom','nom i cognoms','alumne','nombre y apellidos'].includes(x));
+   if(nameCol<0)nameCol=find(x=>x==='nom'||x==='nombre');
+   let lastCol=find(x=>x==='cognom'||x==='cognoms'||x==='apellidos');
+   const rubric=course?.rubric?.[term]?.items||[];
+   if(nameCol<0)nameCol=0;
+   let sheetCount=0;
+   for(const row of rows.slice(h+1)){
+    const full=String(row[nameCol]||'').trim();if(!full||/^(nom|alumne|total)$/i.test(full))continue;
+    let first='',last='';
+    if(lastCol>=0&&lastCol!==nameCol){first=full;last=String(row[lastCol]||'').trim()}
+    else {const parts=full.split(/\s+/);first=parts.shift()||'';last=parts.join(' ')}
+    const key=norm(first+' '+last);if(!key)continue;
+    let rec=merged.get(key);if(!rec){rec={firstName:first,lastName:last,assessments:{},finalGrades:{},aaPi:{}};merged.set(key,rec)}
+    rec.assessments[term]=rec.assessments[term]||{};
+    for(const item of rubric){
+     const wanted=norm(item.name);let col=headers.findIndex(x=>x===wanted);
+     if(col<0)col=headers.findIndex(x=>x&&wanted&&(x.includes(wanted)||wanted.includes(x)));
+     if(col<0)continue;
+     const value=String(row[col]||'').trim().toUpperCase();
+     if(valid.has(value)&&value){rec.assessments[term][item.id]={value};matchedGrades++}
+    }
+    const aa=find(x=>x.includes('aa')||x.includes('psi'));if(aa>=0&&String(row[aa]||'').trim())rec.aaPi[term]='X';
+    const final=find(x=>x.includes('nota')||x.includes('final'));if(final>=0){const value=String(row[final]||'').trim().toUpperCase();if(valid.has(value)&&value)rec.finalGrades[term]=value}
+    sheetCount++;
+   }
+   if(sheetCount)importedSheets++;
+  });
+  if(!merged.size)return alert('No he trobat alumnes. Comprova que el fitxer tingui una columna amb el nom i cognoms.');
+  if(!matchedGrades)alert('He trobat els alumnes, però no he pogut associar cap nota amb les rúbriques del curs. Comprova que els noms de les columnes coincideixin amb els criteris de la rúbrica.');
+  const result=store.importStudents(gid,[...merged.values()]);
+  alert('Importació completada: '+result.added+' alumnes nous i '+result.duplicates+' alumnes actualitzats. He llegit '+importedSheets+' pestanyes i '+matchedGrades+' notes.');
+  group(cid,gid);
+ }catch(e){console.error(e);alert('No s’ha pogut llegir el fitxer. Comprova el format de les pestanyes i les columnes.')}};input.click()
+}
 async function importRubric(cid){const input=document.createElement('input');input.type='file';input.accept='.xlsx,.xls';input.onchange=async()=>{try{if(!window.XLSX){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}const wb=XLSX.read(await input.files[0].arrayBuffer(),{type:'array'}),rubric={};wb.SheetNames.forEach((sheetName,i)=>{if(i>2)return;const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:''}),items=[];let currentCategory='';for(let r=2;r<rows.length;r++){const name=String(rows[r]?.[1]||'').trim();const categoryCell=String(rows[r]?.[0]||'').trim();if(categoryCell)currentCategory=categoryCell;if(!name)continue;const descriptors={};['AE','AN','AS','NA'].forEach((x,j)=>{if(rows[r]?.[j+2])descriptors[x]=String(rows[r][j+2])});items.push({id:'rubric_'+(i+1)+'_'+items.length,category:currentCategory,name,code:name.slice(0,3).toUpperCase(),descriptors})}rubric[i+1]={title:String(rows[0]?.[0]||sheetName),items,codes:['AE','AN','AS','NA']}});store.setRubric(cid,rubric);alert('Graella importada.');course(cid)}catch(e){alert('No s’ha pogut llegir la graella.')}};input.click()}
 render();
