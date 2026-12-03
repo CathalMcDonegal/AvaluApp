@@ -48,7 +48,7 @@ for(const section of sections){
   if(descriptor)children.push(new Paragraph({spacing:{after:70},children:[run(descriptor)]}));
  }
 }
-if(!sections.some(section=>items.some(i=>rubricSection(i)===section&&String(vals[i.id]?.value||'').trim())))children.push(new Paragraph({children:[run('No hi ha cap gradació seleccionada.')} ]));
+if(!sections.some(section=>items.some(i=>rubricSection(i)===section&&String(vals[i.id]?.value||'').trim())))children.push(new Paragraph({children:[run('No hi ha cap gradació seleccionada.')] }));
 if(String(s.observations?.[term]||'').trim()){children.push(new Paragraph({spacing:{before:150},children:[run('Observacions',true)]}),new Paragraph({children:[run(s.observations[term])]}))}
 const d=new Document({styles:{default:{document:{run:{font:'Calibri',size:20}}}},sections:[{children}]});
 const blob=await Packer.toBlob(d),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='AvaluApp_'+s.firstName+'_'+s.lastName+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200)
