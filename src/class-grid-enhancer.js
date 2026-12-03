@@ -11,8 +11,7 @@
     host.parentElement.insertBefore(toolbar,host);
 
     const getCriteria=(row)=>{
-      const selects=[...row.querySelectorAll('select')];
-      return selects.length>=3 ? selects.slice(1,-1) : selects;
+      return [...row.querySelectorAll('select.gs')];
     };
     const getProgress=(row)=>{
       const criteria=getCriteria(row);
