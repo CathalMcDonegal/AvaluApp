@@ -59,47 +59,62 @@ async function importExcel(cid,gid){
   if(!input.files?.[0])return;
   if(!window.XLSX){await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})}
   const wb=XLSX.read(await input.files[0].arrayBuffer(),{type:'array'}),course=store.getCourses().find(x=>x.id===cid);
-  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().replace(/\s+/g,' ').trim();
-  const valid=new Set(['AE','AN','AS','NA','AE*','AN*','AS*','NA*','(AE)','(AN)','(AS)','(NA)','-']);
-  const merged=new Map();let importedSheets=0,matchedGrades=0;
-  const termFor=(name,index)=>{const n=norm(name);if(/3a|3ª|tercer|final/.test(n)&&!/inicial/.test(n))return '3';if(/2a|2ª|segon/.test(n))return '2';if(/1a|1ª|inicial|av\. inicial/.test(n))return '1';return String(index+1)};
-  wb.SheetNames.forEach((sheetName,index)=>{
-   const term=termFor(sheetName,index);if(!['1','2','3'].includes(term))return;
+  const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const valid=new Set(['AE','AN','AS','NA']);
+  const aliases={
+   'actitud':['actitud'],
+   'participacio':['participacio'],
+   'vocabulari':['vocabulari','vocabulario'],
+   'expressio oral':['expressio oral','expresion oral'],
+   'comprensio oral':['comprensio oral','comprension oral'],
+   'estructures gramaticals':['estructures gramaticals','estructuras gramaticales']
+  };
+  const merged=new Map();let importedSheets=0,matchedGrades=0,matchedFinal=0;
+  const termFor=name=>{const n=norm(name);if(/(^| )3a( |$)|3r|tercer/.test(n))return '3';if(/(^| )2a( |$)|2n|segon/.test(n))return '2';if(/(^| )1a( |$)|1r|inicial/.test(n))return '1';return null};
+  wb.SheetNames.forEach((sheetName)=>{
+   const term=termFor(sheetName);if(!term)return;
    const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:''});if(!rows.length)return;
-   let h=rows.findIndex((row,ri)=>row.some(v=>/nom i cognom|nom i cognoms|alumne|nombre y apellidos/i.test(norm(v)))||row.some(v=>/actitud|participacio|vocabulari|expressio oral|comprensio oral|estructures gramaticals/i.test(norm(v))));
+   let h=rows.findIndex(row=>row.some(v=>/nom i cognom|nom i cognoms|alumne|nombre y apellidos/i.test(norm(v))));
    if(h<0)h=1;
-   const headers=rows[h].map(norm),find=fn=>headers.findIndex(fn);
+   const headers=(rows[h]||[]).map(norm),above=(rows[h-1]||[]).map(norm);
+   const find=fn=>headers.findIndex(fn);
    let nameCol=find(x=>['nom i cognom','nom i cognoms','alumne','nombre y apellidos'].includes(x));
    if(nameCol<0)nameCol=find(x=>x==='nom'||x==='nombre');
-   let lastCol=find(x=>x==='cognom'||x==='cognoms'||x==='apellidos');
-   const rubric=course?.rubric?.[term]?.items||[];
    if(nameCol<0)nameCol=0;
+   const rubric=course?.rubric?.[term]?.items||[];
+   const findRubricItem=header=>{
+    const hnorm=norm(header);
+    let item=rubric.find(it=>norm(it.name)===hnorm);
+    if(item)return item;
+    const alias=Object.entries(aliases).find(([key,vals])=>vals.includes(hnorm));
+    if(alias)item=rubric.find(it=>norm(it.name)===alias[0]);
+    return item||null;
+   };
    let sheetCount=0;
    for(const row of rows.slice(h+1)){
     const full=String(row[nameCol]||'').trim();if(!full||/^(nom|alumne|total)$/i.test(full))continue;
-    let first='',last='';
-    if(lastCol>=0&&lastCol!==nameCol){first=full;last=String(row[lastCol]||'').trim()}
-    else {const parts=full.split(/\s+/);first=parts.shift()||'';last=parts.join(' ')}
+    const parts=full.split(/\s+/),first=parts.shift()||'',last=parts.join(' ');
     const key=norm(first+' '+last);if(!key)continue;
     let rec=merged.get(key);if(!rec){rec={firstName:first,lastName:last,assessments:{},finalGrades:{},aaPi:{}};merged.set(key,rec)}
     rec.assessments[term]=rec.assessments[term]||{};
-    for(const item of rubric){
-     const wanted=norm(item.name);let col=headers.findIndex(x=>x===wanted);
-     if(col<0)col=headers.findIndex(x=>x&&wanted&&(x.includes(wanted)||wanted.includes(x)));
-     if(col<0)continue;
-     const value=String(row[col]||'').trim().toUpperCase();
-     if(valid.has(value)&&value){rec.assessments[term][item.id]={value};matchedGrades++}
+    for(let col=0;col<headers.length;col++){
+     const item=findRubricItem(headers[col]);if(!item)continue;
+     const value=String(row[col]??'').trim().toUpperCase();
+     if(valid.has(value)){rec.assessments[term][item.id]={value};matchedGrades++}
     }
-    const aa=find(x=>x.includes('aa')||x.includes('psi'));if(aa>=0&&String(row[aa]||'').trim())rec.aaPi[term]='X';
-    const final=find(x=>x.includes('nota')||x.includes('final'));if(final>=0){const value=String(row[final]||'').trim().toUpperCase();if(valid.has(value)&&value)rec.finalGrades[term]=value}
+    const aaCol=find(x=>x.includes('aa')||x.includes('psi'));
+    if(aaCol>=0&&/^(x|si|yes|1)$/i.test(String(row[aaCol]??'').trim()))rec.aaPi[term]='X';
+    let finalCol=find(x=>x.includes('nota')||x.includes('final'));
+    if(finalCol<0)finalCol=above.findIndex(x=>x.includes('nota')||x.includes('final'));
+    if(finalCol>=0){const value=String(row[finalCol]??'').trim().toUpperCase();if(valid.has(value)){rec.finalGrades[term]=value;matchedFinal++}}
     sheetCount++;
    }
    if(sheetCount)importedSheets++;
   });
-  if(!merged.size)return alert('No he trobat alumnes. Comprova que el fitxer tingui una columna amb el nom i cognoms.');
-  if(!matchedGrades)alert('He trobat els alumnes, però no he pogut associar cap nota amb les rúbriques del curs. Comprova que els noms de les columnes coincideixin amb els criteris de la rúbrica.');
+  if(!merged.size)return alert('No he trobat alumnes. Comprova que el fitxer tingui pestanyes anomenades 1a, 2a i 3a Avaluació i una columna amb el nom i cognoms.');
+  if(!matchedGrades)alert('He trobat els alumnes, però no he pogut associar les notes amb els criteris de la rúbrica. Importa primer la graella de gradacions del curs.');
   const result=store.importStudents(gid,[...merged.values()]);
-  alert('Importació completada: '+result.added+' alumnes nous i '+result.duplicates+' alumnes actualitzats. He llegit '+importedSheets+' pestanyes i '+matchedGrades+' notes.');
+  alert('Importació completada: '+result.added+' alumnes nous i '+result.duplicates+' alumnes actualitzats. He llegit '+importedSheets+' pestanyes, '+matchedGrades+' notes de criteris i '+matchedFinal+' notes finals.');
   group(cid,gid);
  }catch(e){console.error(e);alert('No s’ha pogut llegir el fitxer. Comprova el format de les pestanyes i les columnes.')}};input.click()
 }
