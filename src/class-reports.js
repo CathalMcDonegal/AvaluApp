@@ -27,7 +27,7 @@
     const items=rubric?.items||[];
     const vals=s.assessments?.[term]||{};
     const descriptorFor=(item,value)=>{const entries=Object.entries(item.descriptors||{});return String(item.descriptors?.[value]??entries.find(([key])=>key.toUpperCase()===value)?.[1]??'').trim()};
-    const termName=term===1?'1a Avaluació':'2a Avaluació';
+    const termName=term===1?'1a Avaluació':term===2?'2a Avaluació':'3a Avaluació';
     const children=[
       new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:'AvaluApp',bold:true,size:34})]}),
       new Paragraph({alignment:AlignmentType.CENTER,children:[new TextRun({text:'INFORME D’AVALUACIÓ',bold:true,size:24})]}),
@@ -71,7 +71,7 @@
     const panel=()=>{
       const old=document.querySelector('.class-tools-panel');if(old){old.remove();return}
       const p=document.createElement('section');p.className='class-tools-panel';
-      p.innerHTML=`<div class="tools-head"><div><p class="eyebrow">${esc(g.name)}</p><h2>Observacions de la classe</h2><p class="muted">Les dades es desen automàticament.</p></div><button class="secondary close-tools">Tancar</button></div><div class="obs-grid">${(g.students||[]).map(s=>`<article class="obs-student"><strong>${esc(`${s.firstName||''} ${s.lastName||''}`.trim())}</strong><label>1a Avaluació<textarea data-id="${s.id}" data-term="1" placeholder="Observacions de la 1a avaluació...">${esc(s.observations?.[1]||'')}</textarea></label><label>2a Avaluació<textarea data-id="${s.id}" data-term="2" placeholder="Observacions de la 2a avaluació...">${esc(s.observations?.[2]||'')}</textarea></label></article>`).join('')}</div>`;
+      p.innerHTML=`<div class="tools-head"><div><p class="eyebrow">${esc(g.name)}</p><h2>Observacions de la classe</h2><p class="muted">Les dades es desen automàticament.</p></div><button class="secondary close-tools">Tancar</button></div><div class="obs-grid">${(g.students||[]).map(s=>`<article class="obs-student"><strong>${esc(`${s.firstName||''} ${s.lastName||''}`.trim())}</strong><label>1a Avaluació<textarea data-id="${s.id}" data-term="1" placeholder="Observacions de la 1a avaluació...">${esc(s.observations?.[1]||'')}</textarea></label><label>2a Avaluació<textarea data-id="${s.id}" data-term="2" placeholder="Observacions de la 2a avaluació...">${esc(s.observations?.[2]||'')}</textarea></label><label>3a Avaluació<textarea data-id="${s.id}" data-term="3" placeholder="Observacions de la 3a avaluació...">${esc(s.observations?.[3]||'')}</textarea></label></article>`).join('')}</div>`;
       dash.after(p);
       p.querySelector('.close-tools').onclick=()=>p.remove();
       p.querySelectorAll('textarea').forEach(t=>t.addEventListener('input',()=>{const d=read();for(const cc of d.courses||[])for(const gg of cc.groups||[])for(const s of gg.students||[])if(s.id===t.dataset.id){s.observations=s.observations||{};s.observations[t.dataset.term]=t.value;save(d);return}}));
@@ -79,11 +79,11 @@
     };
     obs.onclick=panel;
     card.onclick=async()=>{
-      const choice=prompt('Informes: escriu 1 per 1a Avaluació, 2 per 2a Avaluació o T per generar les dues.','T');
-      if(!choice)return;const terms=choice.toUpperCase()==='T'?[1,2]:[Number(choice)];if(!terms.every(t=>t===1||t===2)){alert('Opció no vàlida.');return}
+      const choice=prompt('Informes: escriu 1 per 1a Avaluació, 2 per 2a Avaluació, 3 per 3a Avaluació o T per generar les tres.','T');
+      if(!choice)return;const terms=choice.toUpperCase()==='T'?[1,2,3]:[Number(choice)];if(!terms.every(t=>[1,2,3].includes(t))){alert('Opció no vàlida.');return}
       try{
         const JSZipLib=await loadJsZip(),zip=new JSZipLib();let total=0;
-        for(const s of g.students||[]) for(const term of terms){const blob=await report(c,g,s,term);zip.file(`${safe(s.firstName+' '+s.lastName)}_${term===1?'1a':'2a'}_AvaluApp.docx`,blob);total++}
+        for(const s of g.students||[]) for(const term of terms){const blob=await report(c,g,s,term);zip.file(`${safe(s.firstName+' '+s.lastName)}_${term===1?'1a':term===2?'2a':'3a'}_AvaluApp.docx`,blob);total++}
         const out=await zip.generateAsync({type:'blob'});const url=URL.createObjectURL(out),a=document.createElement('a');a.href=url;a.download=`AvaluApp_${safe(c.name)}_${safe(g.name)}_informes.zip`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);alert(`${total} informes preparats.`);
       }catch(e){console.error(e);alert('No s’han pogut generar els informes. Revisa que el generador Word estigui carregat.')}
     };
