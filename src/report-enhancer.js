@@ -50,7 +50,7 @@
     section.push(p(`1a Avaluació: ${label(f1)||'—'}`));
     section.push(p(`2a Avaluació: ${label(f2)||'—'}`));
     section.push(p(`3a Avaluació: ${label(f3)||'—'}`));
-    section.push(p(`AA/PI 1a: ${s.aaPi?.[1]||'—'}    AA/PI 2a: ${s.aaPi?.[2]||'—'}`));
+    section.push(p(`AA/PI 1a: ${s.aaPi?.[1]||'—'}    AA/PI 2a: ${s.aaPi?.[2]||'—'}    AA/PI 3a: ${s.aaPi?.[3]||'—'}`));
     for(const term of [1,2,3]){
       const rr=rows(c,s,term);
       section.push(heading(`${term===1?'1a':term===2?'2a':'3a'} Avaluació`));
