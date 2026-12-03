@@ -24,7 +24,7 @@
     const {c,g}=info; const students=g.students||[];
     const rows=students.map((s,i)=>{
       const a=stats(s,1),b=stats(s,2),d=stats(s,3); const ev=[a.final,b.final,d.final].filter(Boolean).map(label).join(' → ')||'—';
-      const obs=a.obs||b.obs?'📝':'';
+      const obs=a.obs||b.obs||d.obs?'📝':'';
       return `<tr><td class="summary-name"><button class="summary-student" data-name="${esc(`${s.firstName||''} ${s.lastName||''}`)}">${esc(`${s.firstName||''} ${s.lastName||''}`)}</button></td><td>${label(a.final)}</td><td>${label(b.final)}</td><td>${label(d.final)}</td><td><strong>${ev}</strong></td><td>${a.aa||b.aa?'✓':'—'}</td><td>${obs}</td></tr>`;
     }).join('');
     const complete=students.filter(s=>stats(s,3).final).length;
