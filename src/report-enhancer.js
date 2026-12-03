@@ -46,13 +46,14 @@
     section.push(p(`Curs: ${c.name||'—'}    Classe: ${g.name||'—'}`));
     section.push(p(`Curs acadèmic: ${c.year||'—'}`));
     section.push(heading('Resum de l’avaluació'));
-    const f1=s.finalGrades?.[1]||'—',f2=s.finalGrades?.[2]||'—';
+    const f1=s.finalGrades?.[1]||'—',f2=s.finalGrades?.[2]||'—',f3=s.finalGrades?.[3]||'—';
     section.push(p(`1a Avaluació: ${label(f1)||'—'}`));
     section.push(p(`2a Avaluació: ${label(f2)||'—'}`));
+    section.push(p(`3a Avaluació: ${label(f3)||'—'}`));
     section.push(p(`AA/PI 1a: ${s.aaPi?.[1]||'—'}    AA/PI 2a: ${s.aaPi?.[2]||'—'}`));
-    for(const term of [1,2]){
+    for(const term of [1,2,3]){
       const rr=rows(c,s,term);
-      section.push(heading(`${term===1?'1a':'2a'} Avaluació`));
+      section.push(heading(`${term===1?'1a':term===2?'2a':'3a'} Avaluació`));
       if(rr.length){
         const categories=[...new Set(rr.map(x=>String(x.category||'').trim()||'Altres'))];
         categories.forEach(category=>{
@@ -67,7 +68,7 @@
       section.push(p(s.observations?.[term]||'Sense observacions.'));
     }
     section.push(heading('Evolució'));
-    section.push(p(f1!=='—'&&f2!=='—'?`${label(f1)||f1} → ${label(f2)||f2}`:'Encara no hi ha prou dades per mostrar l’evolució.'));
+    section.push(p([f1,f2,f3].filter(x=>x!=='—').length>=2?[f1,f2,f3].filter(x=>x!=='—').map(x=>label(x)||x).join(' → '):'Encara no hi ha prou dades per mostrar l’evolució.'));
     section.push(new Paragraph({spacing:{before:350},children:[new TextRun({text:'Informe generat amb AvaluApp',italics:true,size:17})]}));
     const doc=new Document({sections:[{properties:{page:{margin:{top:900,right:800,bottom:900,left:800}}},children:section}]});
     const blob=await Packer.toBlob(doc);
